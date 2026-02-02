@@ -1,0 +1,27 @@
+services:
+  nats:
+    image: nats:2.12
+    command: --jetstream --store_dir=/data
+    ports:
+      - "4222:4222" # Client port
+    volumes:
+      - ./nats:/data
+
+  gateway:
+    build:
+      context: .
+      dockerfile_inline: |-
+        FROM python:3-alpine
+        WORKDIR /srv/app
+        COPY requirements.txt .
+        RUN pip install --no-cache-dir -r requirements.txt
+        COPY ./src ./src
+        CMD [ "python3", "-m", "src.main" ]
+    ports:
+      - "8080:8080"
+    environment:
+      - NATS_URL=nats://nats:4222
+      - GATEWAY_ADDRESS=0.0.0.0
+      - GATEWAY_PORT=8080
+    depends_on:
+      - nats
